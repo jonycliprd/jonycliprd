@@ -207,7 +207,7 @@ export function CutProPlayer({src,poster}:{src?:string;poster?:string}) {
   {error&&<p role="alert" className="text-xs text-amber-300">{error}</p>}</div>;
 }
 
-function CutProMp4({token,monitor,broadcast,clip,vertical=false}:{token:string;monitor:string;broadcast:string;clip:string;vertical?:boolean}) {
+function CutProMp4({token,monitor,broadcast,clip,vertical=false,subtitles=false}:{token:string;monitor:string;broadcast:string;clip:string;vertical?:boolean;subtitles?:boolean}) {
  const [url,setUrl]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
@@ -215,8 +215,8 @@ function CutProMp4({token,monitor,broadcast,clip,vertical=false}:{token:string;m
  const convert=async()=>{
   setBusy(true);setError('');
   try{
-   const endpoint='https://jonycliprd-backend-production.up.railway.app/api/cutpro/monitors/'+encodeURIComponent(monitor)+'/broadcasts/'+encodeURIComponent(broadcast)+'/clips/'+encodeURIComponent(clip)+'/mp4'+(vertical?'?vertical=1':'');
-   const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(vertical?360000:150000)});
+   const endpoint='https://jonycliprd-backend-production.up.railway.app/api/cutpro/monitors/'+encodeURIComponent(monitor)+'/broadcasts/'+encodeURIComponent(broadcast)+'/clips/'+encodeURIComponent(clip)+'/mp4'+(vertical?'?vertical=1':'')+(subtitles?'&subtitles=1':'');
+   const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(subtitles?550000:vertical?360000:150000)});
    if(!response.ok)throw new Error('Conversión MP4 HTTP '+response.status);
    const blob=await response.blob();
    if(!blob.type.includes('mp4')||!blob.size)throw new Error('Archivo MP4 inválido');
@@ -224,7 +224,7 @@ function CutProMp4({token,monitor,broadcast,clip,vertical=false}:{token:string;m
   }catch(e){setError(e instanceof Error?e.message:'Error de conversión');}
   finally{setBusy(false);}
  };
- return <div className="space-y-2">{url?<><video src={url} controls playsInline className="w-full rounded-lg"/><a href={url} download={vertical?"clip-vertical.mp4":"clip.mp4"} className="block rounded-lg bg-purple-600 p-2 text-center font-bold">{vertical?"Descargar vertical":"Descargar MP4"}</a></>:<button type="button" disabled={busy} onClick={()=>void convert()} className="w-full rounded-lg bg-purple-600 p-2 font-bold disabled:opacity-50">{busy?'Procesando...':vertical?'Generar vertical':'Preparar MP4'}</button>}{error&&<p role="alert" className="text-xs text-amber-300">{error}</p>}</div>;
+ return <div className="space-y-2">{url?<><video src={url} controls playsInline className="w-full rounded-lg"/><a href={url} download={subtitles?"clip-subtitulado.mp4":vertical?"clip-vertical.mp4":"clip.mp4"} className="block rounded-lg bg-purple-600 p-2 text-center font-bold">{subtitles?"Descargar subtitulado":vertical?"Descargar vertical":"Descargar MP4"}</a></>:<button type="button" disabled={busy} onClick={()=>void convert()} className="w-full rounded-lg bg-purple-600 p-2 font-bold disabled:opacity-50">{busy?'Procesando...':subtitles?'Vertical con subtítulos':vertical?'Generar vertical':'Preparar MP4'}</button>}{error&&<p role="alert" className="text-xs text-amber-300">{error}</p>}</div>;
 }
 
 function CutProLivePanel() {
@@ -270,6 +270,7 @@ function CutProLivePanel() {
       <CutProPlayer src={safeUrl(c.play_url)} poster={safeUrl(c.thumbnail_url)} />
       <CutProMp4 token={token} monitor={monitor} broadcast={broadcast} clip={String(c.id)} />
       <CutProMp4 token={token} monitor={monitor} broadcast={broadcast} clip={String(c.id)} vertical />
+      <CutProMp4 token={token} monitor={monitor} broadcast={broadcast} clip={String(c.id)} vertical subtitles />
       <p className="font-bold text-sm">{String(c.title||'Clip')}</p><p className="text-xs text-slate-300">{String(c.duration??'—')} s · Puntuación Cut.Pro: {String(c.rating??'—')}</p>
       {safeUrl(c.play_url)&&<a href={safeUrl(c.play_url)} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-300">Abrir reproducción</a>}
     </article>)}</div>
