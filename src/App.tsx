@@ -1207,7 +1207,7 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  <Link2 className="w-4 h-4" /> Pegar Enlace de Directo
+                  <Link2 className="w-4 h-4" /> Pegar enlace de video o directo
                 </button>
                 <button
                   onClick={() => setInputMode('upload')}
@@ -1231,16 +1231,10 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
               )}
             </div>
 
-            {inputMode==='link' && <><ActivityDashboard/><CutProLivePanel/></>}
+            {inputMode==='link' && <><ActivityDashboard/><section className="mb-6 rounded-2xl border border-purple-500/40 bg-[#171120] p-4 space-y-3"><h2 className="font-black text-white">Video o directo de YouTube</h2><input type="url" aria-label="Enlace de YouTube" placeholder="Pega aquí el enlace del video o directo" value={videoUrl} disabled={isProcessing||!!liveSessionId||liveBusy} onChange={e=>{setVideoUrl(e.target.value);setLiveSourceUrl(e.target.value);}} className="w-full rounded-lg bg-white/10 p-3 text-white"/><div className="flex flex-wrap gap-2"><button type="button" disabled={!videoUrl.trim()||isProcessing} onClick={handleGenerateClips} className="rounded-lg bg-purple-600 px-4 py-3 font-bold text-white disabled:opacity-50">Generar clips de video</button><button type="button" disabled={!videoUrl.trim()||!liveAutoEnabled||!liveGuestAccess||liveBusy||!!liveSessionId} onClick={startLiveAuto} className="rounded-lg bg-purple-600 px-4 py-3 font-bold text-white disabled:opacity-50">Iniciar directo</button></div><p className="text-xs text-slate-300">Selecciona el tipo de contenido. El monitor Cut.Pro por enlace todavía está en integración.</p></section><CutProLivePanel/></>}
             {inputMode==='link' && liveAutoEnabled && (
               <section aria-label="Generador de directos" className="mb-6 min-w-0 rounded-2xl bg-[#fafafa] p-3 sm:p-5 text-[#171120] space-y-4">
                 <h2 className="text-lg font-black">Directo automático</h2>
-                <div className="flex items-center gap-3 rounded-xl border border-[#dedbe3] bg-white px-3 py-4">
-                  <Link2 className="w-5 h-5 shrink-0 text-[#514a5c]" />
-                  <input aria-label="Enlace de transmisión en vivo" type="url" inputMode="url" value={liveSourceUrl}
-                    readOnly={!!liveSessionId||liveBusy} onChange={e=>setLiveSourceUrl(e.target.value)}
-                    placeholder="Pega el enlace de la transmisión en vivo de YouTube" className="min-w-0 w-full bg-transparent text-sm text-[#171120] placeholder-[#817a8a] outline-none" />
-                </div>
                 <article className="rounded-2xl bg-[#171120] p-3 sm:p-4 text-white space-y-3">
                   <div className="relative aspect-video rounded-xl overflow-hidden bg-[#251735] flex items-center justify-center">
                     {livePreview&&<img src={livePreview.thumbnail} alt="Miniatura original de la transmisión" className="absolute inset-0 w-full h-full object-cover" />}
@@ -1497,36 +1491,7 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
             </div>
 
             </>}
-            {inputMode === 'link' ? (
-              <div className="bg-black/40 border border-white/10 rounded-2xl p-5 flex flex-col lg:flex-row items-stretch lg:items-center gap-4">
-                <div className="flex-1 space-y-2">
-                  <div className="flex items-center gap-2 bg-[#120d26] border border-white/15 focus-within:border-fuchsia-500 rounded-xl px-4 py-3">
-                    <Link2 className="w-5 h-5 text-fuchsia-400 shrink-0" />
-                    <input
-                      type="text"
-                      value={videoUrl}
-                      onChange={(e) => setVideoUrl(e.target.value)}
-                      aria-label="Enlace de video normal" placeholder="Pega aquí el enlace de un video normal de YouTube, Kick, Twitch, TikTok o Facebook..."
-                      className="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none"
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 px-1">
-                    <span className="text-emerald-400 font-semibold flex items-center gap-1">
-                      <Lock className="w-3 h-3" /> Cola BullMQ + FFmpeg Activo • Subtítulos palabra por palabra
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleGenerateClips}
-                  disabled={isProcessing}
-                  className="px-7 py-4 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-purple-600 to-indigo-600 hover:brightness-110 disabled:opacity-50 font-black text-sm tracking-wide shadow-xl shadow-fuchsia-600/30 flex items-center justify-center gap-2 transition cursor-pointer"
-                >
-                  <Wand2 className="w-5 h-5" />
-                  <span>Generar Clips con Cara y Subtítulos</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
+            {inputMode === 'link' ? (null
             ) : (
               <div className="bg-black/40 border border-white/10 rounded-2xl p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
                 <input
