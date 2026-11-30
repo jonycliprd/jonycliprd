@@ -267,26 +267,32 @@ function CutProLivePanel() {
     const controller=new AbortController();
     const tick=async()=>{
       if(autoBusy.current)return;
-      const candidate=[...autoClips.current].filter(c=>c.id&&!autoSeen.current.has(monitor+':'+broadcast+':'+String(c.id))).sort((a,b)=>Number(b.rating||0)-Number(a.rating||0))[0];
-      if(!candidate)return;
-      const key=monitor+':'+broadcast+':'+String(candidate.id);
+      const candidates=[...autoClips.current].filter(c=>c.id&&!autoSeen.current.has(monitor+':'+broadcast+':'+String(c.id))).sort((a,b)=>Number(b.rating||0)-Number(a.rating||0)).slice(0,4);
+      if(!candidates.length){setAutoStatus('Esperando nuevos clips');return;}
       autoBusy.current=true;
-      setAutoStatus('Generando: '+String(candidate.title||'Clip'));
+      let done=0;
       try{
-        const response=await fetch('https://jonycliprd-backend-production.up.railway.app/api/cutpro/monitors/'+encodeURIComponent(monitor)+'/broadcasts/'+encodeURIComponent(broadcast)+'/clips/'+encodeURIComponent(String(candidate.id))+'/mp4?vertical=1&subtitles=1',{method:'POST',headers:{Authorization:'Bearer '+token},signal:controller.signal});
-        if(!response.ok)throw new Error('HTTP '+response.status);
-        const blob=await response.blob();
-        if(!blob.size||!blob.type.includes('mp4'))throw new Error('MP4 inválido');
-        if(controller.signal.aborted)return;
-        autoSeen.current.add(key);
-        const url=URL.createObjectURL(blob);
-        setAutoResults(prev=>{const next=[{id:key,title:String(candidate.title||'Clip'),url},...prev];for(const old of next.slice(10))URL.revokeObjectURL(old.url);return next.slice(0,10);});
-        setAutoStatus('Clip listo · próxima revisión en 5 minutos');
-      }catch(e){if(!controller.signal.aborted)setAutoStatus('Reintento en próxima revisión: '+String(e));}
-      finally{autoBusy.current=false;}
+        for(const candidate of candidates){
+          if(controller.signal.aborted)break;
+          const key=monitor+':'+broadcast+':'+String(candidate.id);
+          setAutoStatus('Generando '+(done+1)+' de '+candidates.length+': '+String(candidate.title||'Clip'));
+          try{
+            const response=await fetch('https://jonycliprd-backend-production.up.railway.app/api/cutpro/monitors/'+encodeURIComponent(monitor)+'/broadcasts/'+encodeURIComponent(broadcast)+'/clips/'+encodeURIComponent(String(candidate.id))+'/mp4?vertical=1&subtitles=1',{method:'POST',headers:{Authorization:'Bearer '+token},signal:controller.signal});
+            if(!response.ok)throw new Error('HTTP '+response.status);
+            const blob=await response.blob();
+            if(!blob.size||!blob.type.includes('mp4'))throw new Error('MP4 inválido');
+            if(controller.signal.aborted)break;
+            autoSeen.current.add(key);
+            const url=URL.createObjectURL(blob);
+            setAutoResults(prev=>{const next=[{id:key,title:String(candidate.title||'Clip'),url},...prev];for(const old of next.slice(20))URL.revokeObjectURL(old.url);return next.slice(0,20);});
+            done++;
+          }catch(e){if(!controller.signal.aborted)setAutoStatus('Error: '+String(e));}
+        }
+        if(!controller.signal.aborted)setAutoStatus(done+' de '+candidates.length+' clips listos · próxima revisión cada 10 minutos');
+      }finally{autoBusy.current=false;}
     };
     void tick();
-    const timer=window.setInterval(()=>void tick(),300000);
+    const timer=window.setInterval(()=>void tick(),600000);
     return ()=>{controller.abort();window.clearInterval(timer);};
   },[active,auto,token,monitor,broadcast]);
   const safeUrl=(v:unknown)=>typeof v==='string'&&v.startsWith('https://')?v:undefined;
@@ -299,7 +305,7 @@ function CutProLivePanel() {
     <input placeholder="ID del directo de YouTube" value={broadcast} disabled={active} onChange={e=>setBroadcast(e.target.value)} className="w-full rounded-lg bg-white/10 p-3 text-sm"/>
     <button type="button" disabled={!active&&(!token.trim()||!monitor.trim()||!broadcast.trim())} onClick={()=>{if(active){setActive(false);setAuto(false);setToken('');setClips([]);setStatus('Consulta detenida');}else{setStatus('Consultando...');setActive(true);}}} className="rounded-lg bg-purple-600 px-4 py-2 font-bold disabled:opacity-50">{active?'Detener consulta':'Consultar clips'}</button>
     <select value={sort} onChange={e=>setSort(e.target.value)} className="ml-2 rounded bg-[#30213e] p-2 text-sm"><option value="recent">Más recientes</option><option value="rating">Mejor puntuación</option></select>
-    <p role="status" className="text-xs">{status}</p><button type="button" disabled={!active} onClick={()=>setAuto(v=>!v)} className="rounded-lg bg-purple-600 px-4 py-2 font-bold disabled:opacity-50">{auto?"Detener generación automática":"Generar automáticamente cada 5 minutos"}</button><p className="text-xs">{autoStatus} · Mantén esta pestaña abierta. No inicia monitores de pago.</p><div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{autoResults.map(c=><article key={c.id}><p>{c.title}</p><video src={c.url} controls playsInline className="w-full"/><a href={c.url} download="clip-automatico.mp4">Descargar clip automático</a></article>)}</div>
+    <p role="status" className="text-xs">{status}</p><button type="button" disabled={!active} onClick={()=>setAuto(v=>!v)} className="rounded-lg bg-purple-600 px-4 py-2 font-bold disabled:opacity-50">{auto?"Detener generación automática":"Generar 4 clips cada 10 minutos"}</button><p className="text-xs">{autoStatus} · Mantén esta pestaña abierta. No inicia monitores de pago.</p><div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{autoResults.map(c=><article key={c.id}><p>{c.title}</p><video src={c.url} controls playsInline className="w-full"/><a href={c.url} download="clip-automatico.mp4">Descargar clip automático</a></article>)}</div>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{sorted.map(c=><article key={String(c.id)} className="rounded-xl bg-white/5 p-2 space-y-2">
       <CutProPlayer src={safeUrl(c.play_url)} poster={safeUrl(c.thumbnail_url)} />
       <CutProMp4 token={token} monitor={monitor} broadcast={broadcast} clip={String(c.id)} />
