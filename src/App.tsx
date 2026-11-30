@@ -258,6 +258,10 @@ function CutProLivePanel() {
   const [auto,setAuto]=useState(false);
   const [autoResults,setAutoResults]=useState<{id:string;title:string;url:string}[]>([]);
   const [autoStatus,setAutoStatus]=useState('');
+  const [nextBatch,setNextBatch]=useState(0);
+  const [clock,setClock]=useState(Date.now());
+  useEffect(()=>{if(!active||!auto)return;const timer=window.setInterval(()=>setClock(Date.now()),1000);return ()=>window.clearInterval(timer);},[active,auto]);
+  const remaining=active&&auto?Math.max(0,Math.min(600,Math.ceil((nextBatch-clock)/1000))):600;
   const autoSeen=useRef(new Set<string>());
   const autoBusy=useRef(false);
   const autoClips=useRef<any[]>([]);
@@ -291,8 +295,9 @@ function CutProLivePanel() {
         if(!controller.signal.aborted)setAutoStatus(done+' de '+candidates.length+' clips listos · próxima revisión cada 10 minutos');
       }finally{autoBusy.current=false;}
     };
-    void tick();
-    const timer=window.setInterval(()=>void tick(),600000);
+    const schedule=()=>{const now=Date.now();setClock(now);setNextBatch(now+600000);void tick();};
+    schedule();
+    const timer=window.setInterval(schedule,600000);
     return ()=>{controller.abort();window.clearInterval(timer);};
   },[active,auto,token,monitor,broadcast]);
   const safeUrl=(v:unknown)=>typeof v==='string'&&v.startsWith('https://')?v:undefined;
@@ -305,7 +310,7 @@ function CutProLivePanel() {
     <input placeholder="ID del directo de YouTube" value={broadcast} disabled={active} onChange={e=>setBroadcast(e.target.value)} className="w-full rounded-lg bg-white/10 p-3 text-sm"/>
     <button type="button" disabled={!active&&(!token.trim()||!monitor.trim()||!broadcast.trim())} onClick={()=>{if(active){setActive(false);setAuto(false);setToken('');setClips([]);setStatus('Consulta detenida');}else{setStatus('Consultando...');setActive(true);}}} className="rounded-lg bg-purple-600 px-4 py-2 font-bold disabled:opacity-50">{active?'Detener consulta':'Consultar clips'}</button>
     <select value={sort} onChange={e=>setSort(e.target.value)} className="ml-2 rounded bg-[#30213e] p-2 text-sm"><option value="recent">Más recientes</option><option value="rating">Mejor puntuación</option></select>
-    <p role="status" className="text-xs">{status}</p><div className="flex items-center gap-3 rounded-xl bg-white/5 p-3"><button type="button" role="switch" aria-checked={auto} aria-label="Generación automática" disabled={!active} onClick={()=>setAuto(v=>!v)} className={'relative h-7 w-12 rounded-full transition-colors disabled:opacity-50 '+(auto?'bg-green-500':'bg-slate-600')}><span className={'absolute top-1 h-5 w-5 rounded-full bg-white transition-all '+(auto?'left-6':'left-1')}/></button><div><p className="font-bold">{auto?'Generación activada':'Generación desactivada'}</p><p className="text-xs">4 clips cada 10 minutos · monitor local</p></div></div><p className="text-xs">{autoStatus} · Mantén esta pestaña abierta. No inicia monitores de pago.</p><div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{autoResults.map(c=><article key={c.id}><p>{c.title}</p><video src={c.url} controls playsInline className="w-full"/><a href={c.url} download="clip-automatico.mp4">Descargar clip automático</a></article>)}</div>
+    <p role="status" className="text-xs">{status}</p><div className="flex items-center gap-3 rounded-xl bg-white/5 p-3"><button type="button" role="switch" aria-checked={auto} aria-label="Generación automática" disabled={!active} onClick={()=>setAuto(v=>!v)} className={'relative h-7 w-12 rounded-full transition-colors disabled:opacity-50 '+(auto?'bg-green-500':'bg-slate-600')}><span className={'absolute top-1 h-5 w-5 rounded-full bg-white transition-all '+(auto?'left-6':'left-1')}/></button><div><p className="font-bold">{auto?'Generación activada':'Generación desactivada'}</p><p className="text-xs">4 clips cada 10 minutos · monitor local</p></div></div><div className="rounded-xl bg-white/5 p-3 space-y-2"><div className="flex justify-between text-sm"><span>{active&&auto?"Próxima tanda":"Monitor detenido"}</span><span className="font-mono">{String(Math.floor(remaining/60)).padStart(2,"0")}:{String(remaining%60).padStart(2,"0")}</span></div><div role="progressbar" aria-label="Progreso de diez minutos" aria-valuenow={600-remaining} aria-valuemin={0} aria-valuemax={600} className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-purple-500 transition-all" style={{width:((600-remaining)/6)+"%"}}/></div><p className="text-xs text-slate-300">Hasta 4 clips por tanda · si hay procesamiento activo, no se superponen tandas.</p></div><p className="text-xs">{autoStatus} · Mantén esta pestaña abierta. No inicia monitores de pago.</p><div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{autoResults.map(c=><article key={c.id}><p>{c.title}</p><video src={c.url} controls playsInline className="w-full"/><a href={c.url} download="clip-automatico.mp4">Descargar clip automático</a></article>)}</div>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{sorted.map(c=><article key={String(c.id)} className="rounded-xl bg-white/5 p-2 space-y-2">
       <CutProPlayer src={safeUrl(c.play_url)} poster={safeUrl(c.thumbnail_url)} />
       <CutProMp4 token={token} monitor={monitor} broadcast={broadcast} clip={String(c.id)} />
