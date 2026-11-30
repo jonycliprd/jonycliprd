@@ -207,7 +207,7 @@ export function CutProPlayer({src,poster}:{src?:string;poster?:string}) {
   {error&&<p role="alert" className="text-xs text-amber-300">{error}</p>}</div>;
 }
 
-function CutProMp4({token,monitor,broadcast,clip}:{token:string;monitor:string;broadcast:string;clip:string}) {
+function CutProMp4({token,monitor,broadcast,clip,vertical=false}:{token:string;monitor:string;broadcast:string;clip:string;vertical?:boolean}) {
  const [url,setUrl]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
@@ -215,8 +215,8 @@ function CutProMp4({token,monitor,broadcast,clip}:{token:string;monitor:string;b
  const convert=async()=>{
   setBusy(true);setError('');
   try{
-   const endpoint='https://jonycliprd-backend-production.up.railway.app/api/cutpro/monitors/'+encodeURIComponent(monitor)+'/broadcasts/'+encodeURIComponent(broadcast)+'/clips/'+encodeURIComponent(clip)+'/mp4';
-   const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(150000)});
+   const endpoint='https://jonycliprd-backend-production.up.railway.app/api/cutpro/monitors/'+encodeURIComponent(monitor)+'/broadcasts/'+encodeURIComponent(broadcast)+'/clips/'+encodeURIComponent(clip)+'/mp4'+(vertical?'?vertical=1':'');
+   const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(vertical?360000:150000)});
    if(!response.ok)throw new Error('Conversión MP4 HTTP '+response.status);
    const blob=await response.blob();
    if(!blob.type.includes('mp4')||!blob.size)throw new Error('Archivo MP4 inválido');
@@ -224,7 +224,7 @@ function CutProMp4({token,monitor,broadcast,clip}:{token:string;monitor:string;b
   }catch(e){setError(e instanceof Error?e.message:'Error de conversión');}
   finally{setBusy(false);}
  };
- return <div className="space-y-2">{url?<><video src={url} controls playsInline className="w-full rounded-lg"/><a href={url} download="clip.mp4" className="block rounded-lg bg-purple-600 p-2 text-center font-bold">Descargar MP4</a></>:<button type="button" disabled={busy} onClick={()=>void convert()} className="w-full rounded-lg bg-purple-600 p-2 font-bold disabled:opacity-50">{busy?'Preparando MP4...':'Preparar MP4'}</button>}{error&&<p role="alert" className="text-xs text-amber-300">{error}</p>}</div>;
+ return <div className="space-y-2">{url?<><video src={url} controls playsInline className="w-full rounded-lg"/><a href={url} download={vertical?"clip-vertical.mp4":"clip.mp4"} className="block rounded-lg bg-purple-600 p-2 text-center font-bold">{vertical?"Descargar vertical":"Descargar MP4"}</a></>:<button type="button" disabled={busy} onClick={()=>void convert()} className="w-full rounded-lg bg-purple-600 p-2 font-bold disabled:opacity-50">{busy?'Procesando...':vertical?'Generar vertical':'Preparar MP4'}</button>}{error&&<p role="alert" className="text-xs text-amber-300">{error}</p>}</div>;
 }
 
 function CutProLivePanel() {
@@ -269,10 +269,11 @@ function CutProLivePanel() {
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{sorted.map(c=><article key={String(c.id)} className="rounded-xl bg-white/5 p-2 space-y-2">
       <CutProPlayer src={safeUrl(c.play_url)} poster={safeUrl(c.thumbnail_url)} />
       <CutProMp4 token={token} monitor={monitor} broadcast={broadcast} clip={String(c.id)} />
+      <CutProMp4 token={token} monitor={monitor} broadcast={broadcast} clip={String(c.id)} vertical />
       <p className="font-bold text-sm">{String(c.title||'Clip')}</p><p className="text-xs text-slate-300">{String(c.duration??'—')} s · Puntuación Cut.Pro: {String(c.rating??'—')}</p>
       {safeUrl(c.play_url)&&<a href={safeUrl(c.play_url)} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-300">Abrir reproducción</a>}
     </article>)}</div>
-    <p className="text-xs text-slate-400">La conversión MP4 es experimental; el reencuadre vertical aún está pendiente. No se guardan credenciales en el navegador.</p>
+    <p className="text-xs text-slate-400">La conversión vertical con seguimiento facial es experimental. No se guardan credenciales en el navegador.</p>
   </section>;
 }
 
