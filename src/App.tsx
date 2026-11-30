@@ -255,6 +255,40 @@ function CutProLivePanel() {
     const timer=setInterval(load,60000);
     return ()=>{controller.abort();clearInterval(timer);};
   },[active,token,monitor,broadcast]);
+  const [auto,setAuto]=useState(false);
+  const [autoResults,setAutoResults]=useState<{id:string;title:string;url:string}[]>([]);
+  const [autoStatus,setAutoStatus]=useState('');
+  const autoSeen=useRef(new Set<string>());
+  const autoBusy=useRef(false);
+  const autoClips=useRef<any[]>([]);
+  autoClips.current=clips;
+  useEffect(()=>{
+    if(!active||!auto)return;
+    const controller=new AbortController();
+    const tick=async()=>{
+      if(autoBusy.current)return;
+      const candidate=[...autoClips.current].filter(c=>c.id&&!autoSeen.current.has(monitor+':'+broadcast+':'+String(c.id))).sort((a,b)=>Number(b.rating||0)-Number(a.rating||0))[0];
+      if(!candidate)return;
+      const key=monitor+':'+broadcast+':'+String(candidate.id);
+      autoBusy.current=true;
+      setAutoStatus('Generando: '+String(candidate.title||'Clip'));
+      try{
+        const response=await fetch('https://jonycliprd-backend-production.up.railway.app/api/cutpro/monitors/'+encodeURIComponent(monitor)+'/broadcasts/'+encodeURIComponent(broadcast)+'/clips/'+encodeURIComponent(String(candidate.id))+'/mp4?vertical=1&subtitles=1',{method:'POST',headers:{Authorization:'Bearer '+token},signal:controller.signal});
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        const blob=await response.blob();
+        if(!blob.size||!blob.type.includes('mp4'))throw new Error('MP4 inválido');
+        if(controller.signal.aborted)return;
+        autoSeen.current.add(key);
+        const url=URL.createObjectURL(blob);
+        setAutoResults(prev=>{const next=[{id:key,title:String(candidate.title||'Clip'),url},...prev];for(const old of next.slice(10))URL.revokeObjectURL(old.url);return next.slice(0,10);});
+        setAutoStatus('Clip listo · próxima revisión en 5 minutos');
+      }catch(e){if(!controller.signal.aborted)setAutoStatus('Reintento en próxima revisión: '+String(e));}
+      finally{autoBusy.current=false;}
+    };
+    void tick();
+    const timer=window.setInterval(()=>void tick(),300000);
+    return ()=>{controller.abort();window.clearInterval(timer);};
+  },[active,auto,token,monitor,broadcast]);
   const safeUrl=(v:unknown)=>typeof v==='string'&&v.startsWith('https://')?v:undefined;
   const sorted=[...clips].sort((a,b)=>sort==='rating'?Number(b.rating||0)-Number(a.rating||0):Date.parse(b.started_at||'')-Date.parse(a.started_at||''));
   return <section className="mb-6 rounded-2xl border border-purple-500/40 bg-[#171120] p-4 text-white space-y-3">
@@ -263,9 +297,9 @@ function CutProLivePanel() {
     <input type="password" autoComplete="off" placeholder="Token de administrador de JONY CLIP RD" value={token} disabled={active} onChange={e=>setToken(e.target.value)} className="w-full rounded-lg bg-white/10 p-3 text-sm"/>
     <input placeholder="ID del monitor" value={monitor} disabled={active} onChange={e=>setMonitor(e.target.value)} className="w-full rounded-lg bg-white/10 p-3 text-sm"/>
     <input placeholder="ID del directo de YouTube" value={broadcast} disabled={active} onChange={e=>setBroadcast(e.target.value)} className="w-full rounded-lg bg-white/10 p-3 text-sm"/>
-    <button type="button" disabled={!active&&(!token.trim()||!monitor.trim()||!broadcast.trim())} onClick={()=>{if(active){setActive(false);setToken('');setClips([]);setStatus('Consulta detenida');}else{setStatus('Consultando...');setActive(true);}}} className="rounded-lg bg-purple-600 px-4 py-2 font-bold disabled:opacity-50">{active?'Detener consulta':'Consultar clips'}</button>
+    <button type="button" disabled={!active&&(!token.trim()||!monitor.trim()||!broadcast.trim())} onClick={()=>{if(active){setActive(false);setAuto(false);setToken('');setClips([]);setStatus('Consulta detenida');}else{setStatus('Consultando...');setActive(true);}}} className="rounded-lg bg-purple-600 px-4 py-2 font-bold disabled:opacity-50">{active?'Detener consulta':'Consultar clips'}</button>
     <select value={sort} onChange={e=>setSort(e.target.value)} className="ml-2 rounded bg-[#30213e] p-2 text-sm"><option value="recent">Más recientes</option><option value="rating">Mejor puntuación</option></select>
-    <p role="status" className="text-xs">{status}</p>
+    <p role="status" className="text-xs">{status}</p><button type="button" disabled={!active} onClick={()=>setAuto(v=>!v)} className="rounded-lg bg-purple-600 px-4 py-2 font-bold disabled:opacity-50">{auto?"Detener generación automática":"Generar automáticamente cada 5 minutos"}</button><p className="text-xs">{autoStatus} · Mantén esta pestaña abierta. No inicia monitores de pago.</p><div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{autoResults.map(c=><article key={c.id}><p>{c.title}</p><video src={c.url} controls playsInline className="w-full"/><a href={c.url} download="clip-automatico.mp4">Descargar clip automático</a></article>)}</div>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{sorted.map(c=><article key={String(c.id)} className="rounded-xl bg-white/5 p-2 space-y-2">
       <CutProPlayer src={safeUrl(c.play_url)} poster={safeUrl(c.thumbnail_url)} />
       <CutProMp4 token={token} monitor={monitor} broadcast={broadcast} clip={String(c.id)} />
