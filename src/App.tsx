@@ -1898,9 +1898,9 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
       {activeTab === 'networks' && (
         <main className="max-w-4xl mx-auto px-4 py-10 space-y-5">
           <h1 className="text-3xl font-black">Mis Redes Sociales</h1>
-          <p className="text-sm text-slate-300">Conecta tu canal de YouTube mediante la autorización oficial de Google. Publicar Shorts todavía no está disponible.</p>
-          <section className="rounded-3xl border border-fuchsia-500/30 bg-[#140d2b] p-6 space-y-4">
-            <h2 className="text-xl font-bold">YouTube</h2>
+          <p className="text-sm text-slate-300">Vincula tus redes mediante autorización oficial. Las conexiones pendientes se habilitarán cuando estén verificadas.</p>
+          <div className="grid md:grid-cols-2 gap-4 items-start"><section className="rounded-3xl border border-fuchsia-500/30 bg-[#140d2b] p-6 space-y-4">
+            <h2 className="text-xl font-bold flex items-center gap-3"><span className="rounded-xl bg-red-600 px-3 py-2 text-white">▶</span>YouTube</h2>
             <p className="text-sm text-slate-300">{youtubeStatus.connected
               ? `Conectado: ${youtubeStatus.channel || 'Tu canal de YouTube'}`
               : youtubeStatus.loading ? 'Comprobando conexión…'
@@ -1960,6 +1960,8 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
             )}
             <p className="text-xs text-amber-200">Nunca escribas tu contraseña de Google dentro de JONY CLIP RD. Los permisos se autorizan únicamente en Google.</p>
           </section>
+          {[{name:'Instagram',symbol:'◎',color:'bg-pink-600',description:'Cuenta profesional de Instagram'},{name:'TikTok',symbol:'♪',color:'bg-black',description:'Cuenta de TikTok'},{name:'Facebook',symbol:'f',color:'bg-blue-600',description:'Página de Facebook que administras'}].map(network=><section key={network.name} className="rounded-3xl border border-fuchsia-500/30 bg-[#140d2b] p-6 space-y-4"><h2 className="flex items-center gap-3 text-xl font-bold"><span className={network.color+' rounded-xl px-3 py-2 text-white font-black'}>{network.symbol}</span>{network.name}</h2><p className="text-sm text-slate-300">{network.description}</p><p className="text-xs text-amber-200">Integración pendiente</p><button type="button" disabled className="rounded-xl bg-white/10 px-4 py-3 text-sm text-slate-400 cursor-not-allowed">Conectar · Próximamente</button></section>)}
+          </div>
         </main>
       )}
 
