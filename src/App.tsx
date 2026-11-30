@@ -1095,7 +1095,7 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
                   : 'text-slate-300 hover:text-white hover:bg-white/5'
               }`}
             >
-              <Clapperboard className="w-4 h-4" /> Estudio Activo
+              <Clapperboard className="w-4 h-4" /> Editor de Videos
               {activeProject && (
                 <span className="text-[11px] bg-black/40 px-1.5 py-0.5 rounded-md text-fuchsia-300">
                   {activeProject.clips.length}
@@ -1111,17 +1111,13 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
                   : 'text-slate-300 hover:text-white hover:bg-white/5'
               }`}
             >
-              <FolderOpen className="w-4 h-4" /> Mis Carpetas
+              <FolderOpen className="w-4 h-4" /> Mis Clips
               <span className="text-[11px] bg-white/10 px-1.5 py-0.5 rounded-md">
                 {projects.length}
               </span>
             </button>
 
-            <button
-              onClick={() => setActiveTab('dramas')}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${activeTab === 'dramas' ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-white/5'}`}>
-              <Film className="w-4 h-4" /> Dramas IA
-            </button>
+
             <button
               onClick={() => setActiveTab('networks')}
               className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${activeTab === 'networks' ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-white/5'}`}
