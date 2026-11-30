@@ -1,3 +1,4 @@
+import Hls from 'hls.js';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Zap,
@@ -178,7 +179,35 @@ const formatMMSS = (sec: number) => {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 };
 
-export function CutProLivePanel() {
+export function CutProPlayer({src,poster}:{src?:string;poster?:string}) {
+  const ref=useRef<HTMLVideoElement>(null);
+  const [started,setStarted]=useState(false);
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    const video=ref.current;
+    if(!video||!src||!started)return;
+    setError('');
+    let hls:Hls|undefined;
+    const fail=()=>setError('No se pudo reproducir aquí. Usa Abrir reproducción.');
+    video.addEventListener('error',fail);
+    const play=()=>{void video.play().catch(()=>{});};
+    if(/\.m3u8(?:$|[?#])/i.test(src)&&!video.canPlayType('application/vnd.apple.mpegurl')){
+      if(Hls.isSupported()){
+        hls=new Hls();
+        hls.on(Hls.Events.MEDIA_ATTACHED,()=>hls?.loadSource(src));
+        hls.on(Hls.Events.MANIFEST_PARSED,play);
+        hls.on(Hls.Events.ERROR,(_event,data)=>{if(data.fatal){fail();hls?.destroy();}});
+        hls.attachMedia(video);
+      }else fail();
+    }else{video.src=src;play();}
+    return ()=>{hls?.destroy();video.removeEventListener('error',fail);video.pause();video.removeAttribute('src');video.load();};
+  },[src,started]);
+  return <div className="relative"><video ref={ref} controls playsInline preload="none" poster={poster} className="w-full aspect-[9/16] object-contain bg-black rounded-lg"/>
+  {!started&&<button type="button" disabled={!src} onClick={()=>setStarted(true)} className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-purple-600 text-white font-bold disabled:opacity-40" aria-label="Reproducir clip">▶</button>}
+  {error&&<p role="alert" className="text-xs text-amber-300">{error}</p>}</div>;
+}
+
+function CutProLivePanel() {
   const [token,setToken]=useState('');
   const [monitor,setMonitor]=useState('');
   const [broadcast,setBroadcast]=useState('');
@@ -218,7 +247,7 @@ export function CutProLivePanel() {
     <select value={sort} onChange={e=>setSort(e.target.value)} className="ml-2 rounded bg-[#30213e] p-2 text-sm"><option value="recent">Más recientes</option><option value="rating">Mejor puntuación</option></select>
     <p role="status" className="text-xs">{status}</p>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{sorted.map(c=><article key={String(c.id)} className="rounded-xl bg-white/5 p-2 space-y-2">
-      <video controls playsInline preload="none" poster={safeUrl(c.thumbnail_url)} src={safeUrl(c.play_url)} className="w-full aspect-[9/16] object-contain bg-black rounded-lg"/>
+      <CutProPlayer src={safeUrl(c.play_url)} poster={safeUrl(c.thumbnail_url)} />
       <p className="font-bold text-sm">{String(c.title||'Clip')}</p><p className="text-xs text-slate-300">{String(c.duration??'—')} s · Puntuación Cut.Pro: {String(c.rating??'—')}</p>
       {safeUrl(c.play_url)&&<a href={safeUrl(c.play_url)} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-300">Abrir reproducción</a>}
     </article>)}</div>
