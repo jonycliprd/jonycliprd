@@ -243,7 +243,7 @@ function ActivityDashboard(){
  const items=[['connected','Usuarios conectados','👥'],['generating','Usuarios generando clips','🎥'],['monitors','Monitores activos','📡'],['clipsToday','Clips generados hoy','🎬']];
  return <section className="mb-6 rounded-2xl border border-purple-500/60 bg-[#171120] p-4 text-white space-y-4">
  <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-black text-lg">JONY CLIP RD · <span className="text-purple-400">En tiempo real</span></h2><span className={stats?'text-green-400':'text-slate-400'}>{stats?'● EN VIVO':'● Sin datos'}</span></div>
- <div className="grid grid-cols-2 gap-3">{items.map(([key,label,icon])=><div key={key} className="rounded-xl border border-purple-500/20 bg-[#281c36] p-4"><span className="text-2xl">{icon}</span><div className="text-2xl font-black tabular-nums">{typeof stats?.[key]==='number'?Number(stats[key]).toLocaleString('es-DO'):'—'}</div><div className="text-xs text-slate-300">{label}</div></div>)}</div>
+ <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">{items.map(([key,label,icon])=><div key={key} className="rounded-xl border border-purple-500/20 bg-[#281c36] p-4"><span className="text-2xl">{icon}</span><div className="text-2xl font-black tabular-nums">{typeof stats?.[key]==='number'?Number(stats[key]).toLocaleString('es-DO'):'—'}</div><div className="text-xs text-slate-300">{label}</div></div>)}</div>
  <p className="text-xs text-slate-400">Actualización cada 30 segundos · — indica datos no disponibles.</p></section>;
 }
 
@@ -1055,7 +1055,68 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
   };
 
   return (
-    <div className="min-h-screen bg-[#070510] text-white font-sans selection:bg-fuchsia-500 selection:text-white">
+    <div className="min-h-screen md:pl-64 bg-[#070510] text-white font-sans selection:bg-fuchsia-500 selection:text-white">
+      <aside className="hidden md:flex fixed inset-y-0 left-0 z-40 w-64 flex-col border-r border-purple-500/30 bg-[#10091d]"><div className="p-6 text-center"><div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-700"><Clapperboard className="h-10 w-10"/></div><h2 className="text-xl font-black">JONY CLIP <span className="text-fuchsia-400">RD</span></h2><p className="text-xs text-purple-200">CLIPS AUTOMÁTICOS CON IA</p></div>          <nav className="flex flex-col items-stretch gap-3 p-4">
+            <button
+              onClick={() => setActiveTab('create')}
+              className={`px-4 py-3 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${
+                activeTab === 'create'
+                  ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <Sparkles className="w-4 h-4" /> Crear Clips
+            </button>
+
+            <button
+              onClick={() => setActiveTab('studio')}
+              className={`px-4 py-3 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${
+                activeTab === 'studio'
+                  ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <Clapperboard className="w-4 h-4" /> Editor de Videos
+              {activeProject && (
+                <span className="text-[11px] bg-black/40 px-1.5 py-0.5 rounded-md text-fuchsia-300">
+                  {activeProject.clips.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('folders')}
+              className={`px-4 py-3 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${
+                activeTab === 'folders'
+                  ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <FolderOpen className="w-4 h-4" /> Mis Clips
+              <span className="text-[11px] bg-white/10 px-1.5 py-0.5 rounded-md">
+                {projects.length}
+              </span>
+            </button>
+
+
+            <button
+              onClick={() => setActiveTab('networks')}
+              className={`px-4 py-3 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${activeTab === 'networks' ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-white/5'}`}
+            >
+              <Link2 className="w-4 h-4" /> Mis Redes
+            </button>
+
+            <button
+              onClick={() => setActiveTab('plans')}
+              className={`px-4 py-3 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${
+                activeTab === 'plans'
+                  ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <Star className="w-4 h-4" /> Planes y créditos
+            </button>
+          </nav></aside>
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b0818]/95 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <div
@@ -1075,67 +1136,7 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10">
-            <button
-              onClick={() => setActiveTab('create')}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${
-                activeTab === 'create'
-                  ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <Sparkles className="w-4 h-4" /> Crear Clips
-            </button>
 
-            <button
-              onClick={() => setActiveTab('studio')}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${
-                activeTab === 'studio'
-                  ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <Clapperboard className="w-4 h-4" /> Editor de Videos
-              {activeProject && (
-                <span className="text-[11px] bg-black/40 px-1.5 py-0.5 rounded-md text-fuchsia-300">
-                  {activeProject.clips.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveTab('folders')}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${
-                activeTab === 'folders'
-                  ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <FolderOpen className="w-4 h-4" /> Mis Clips
-              <span className="text-[11px] bg-white/10 px-1.5 py-0.5 rounded-md">
-                {projects.length}
-              </span>
-            </button>
-
-
-            <button
-              onClick={() => setActiveTab('networks')}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${activeTab === 'networks' ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-white/5'}`}
-            >
-              <Link2 className="w-4 h-4" /> Mis Redes
-            </button>
-
-            <button
-              onClick={() => setActiveTab('plans')}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${
-                activeTab === 'plans'
-                  ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <Star className="w-4 h-4" /> Planes
-            </button>
-          </nav>
 
           <div className="flex items-center gap-2">
             {isOwner ? (
@@ -1180,10 +1181,7 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
         >
           Carpetas ({projects.length})
         </button>
-        <button onClick={() => setActiveTab('dramas')}
-          className={`px-3 py-1.5 rounded-lg font-semibold ${activeTab === 'dramas' ? 'bg-fuchsia-600' : 'text-slate-400'}`}>
-          Dramas IA
-        </button>
+        
         <button onClick={() => setActiveTab('networks')}
           className={`px-3 py-1.5 rounded-lg font-semibold ${activeTab === 'networks' ? 'bg-fuchsia-600' : 'text-slate-400'}`}>
           Mis Redes
@@ -1191,7 +1189,7 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
       </div>
 
       {activeTab === 'create' && (
-        <main className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+        <main className="max-w-7xl mx-auto px-5 py-6 space-y-5"><section className="rounded-2xl border border-purple-500/40 bg-gradient-to-r from-[#32104c] via-[#190d2a] to-[#11091c] p-6 flex items-center gap-5"><Clapperboard className="hidden sm:block w-16 h-16 text-fuchsia-400 shrink-0"/><div><h1 className="text-3xl sm:text-4xl font-black">JONY CLIP <span className="text-fuchsia-400">RD</span></h1><p className="mt-2 text-slate-200">Genera clips automáticos de transmisiones en vivo y videos normales</p></div></section>
           <div className="rounded-3xl border border-fuchsia-500/30 bg-gradient-to-b from-[#140d2b] via-[#0e0920] to-[#0a0716] p-6 md:p-8 shadow-2xl shadow-fuchsia-950/30">
             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
               <div className="flex items-center gap-2 bg-black/40 p-1.5 rounded-2xl border border-white/10">
