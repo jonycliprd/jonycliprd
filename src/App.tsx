@@ -227,6 +227,26 @@ function CutProMp4({token,monitor,broadcast,clip,vertical=false,subtitles=false}
  return <div className="space-y-2">{url?<><video src={url} controls playsInline className="w-full rounded-lg"/><a href={url} download={subtitles?"clip-subtitulado.mp4":vertical?"clip-vertical.mp4":"clip.mp4"} className="block rounded-lg bg-purple-600 p-2 text-center font-bold">{subtitles?"Descargar subtitulado":vertical?"Descargar vertical":"Descargar MP4"}</a></>:<button type="button" disabled={busy} onClick={()=>void convert()} className="w-full rounded-lg bg-purple-600 p-2 font-bold disabled:opacity-50">{busy?'Procesando...':subtitles?'Vertical con subtítulos':vertical?'Generar vertical':'Preparar MP4'}</button>}{error&&<p role="alert" className="text-xs text-amber-300">{error}</p>}</div>;
 }
 
+function ActivityDashboard(){
+ const [stats,setStats]=useState<Record<string,number|null>|null>(null);
+ useEffect(()=>{
+  const controller=new AbortController();
+  const refresh=async()=>{try{
+   await fetch('/api/activity/presence',{method:'POST',credentials:'same-origin',signal:controller.signal}).catch(()=>{});
+   const response=await fetch('https://jonycliprd-backend-production.up.railway.app/api/activity/stats',{cache:'no-store',signal:controller.signal});
+   if(!response.ok)throw Error('Unavailable');
+   const data=await response.json();if(!controller.signal.aborted)setStats(data);
+  }catch{if(!controller.signal.aborted)setStats(null);}};
+  void refresh();const timer=window.setInterval(refresh,30000);
+  return ()=>{controller.abort();window.clearInterval(timer);};
+ },[]);
+ const items=[['connected','Usuarios conectados','👥'],['generating','Usuarios generando clips','🎥'],['monitors','Monitores activos','📡'],['clipsToday','Clips generados hoy','🎬']];
+ return <section className="mb-6 rounded-2xl border border-purple-500/60 bg-[#171120] p-4 text-white space-y-4">
+ <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-black text-lg">JONY CLIP RD · <span className="text-purple-400">En tiempo real</span></h2><span className={stats?'text-green-400':'text-slate-400'}>{stats?'● EN VIVO':'● Sin datos'}</span></div>
+ <div className="grid grid-cols-2 gap-3">{items.map(([key,label,icon])=><div key={key} className="rounded-xl border border-purple-500/20 bg-[#281c36] p-4"><span className="text-2xl">{icon}</span><div className="text-2xl font-black tabular-nums">{typeof stats?.[key]==='number'?Number(stats[key]).toLocaleString('es-DO'):'—'}</div><div className="text-xs text-slate-300">{label}</div></div>)}</div>
+ <p className="text-xs text-slate-400">Actualización cada 30 segundos · — indica datos no disponibles.</p></section>;
+}
+
 function CutProLivePanel() {
   const [token,setToken]=useState('');
   const [monitor,setMonitor]=useState('');
@@ -1211,7 +1231,7 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
               )}
             </div>
 
-            {inputMode==='link' && <CutProLivePanel />}
+            {inputMode==='link' && <><ActivityDashboard/><CutProLivePanel/></>}
             {inputMode==='link' && liveAutoEnabled && (
               <section aria-label="Generador de directos" className="mb-6 min-w-0 rounded-2xl bg-[#fafafa] p-3 sm:p-5 text-[#171120] space-y-4">
                 <h2 className="text-lg font-black">Directo automático</h2>
