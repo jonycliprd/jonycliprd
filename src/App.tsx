@@ -178,7 +178,55 @@ const formatMMSS = (sec: number) => {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 };
 
-export function App() {
+export function CutProLivePanel() {
+  const [token,setToken]=useState('');
+  const [monitor,setMonitor]=useState('');
+  const [broadcast,setBroadcast]=useState('');
+  const [clips,setClips]=useState<any[]>([]);
+  const [active,setActive]=useState(false);
+  const [status,setStatus]=useState('');
+  const [sort,setSort]=useState('recent');
+  useEffect(()=>{
+    if(!active) return;
+    const controller=new AbortController();
+    let busy=false;
+    const load=async()=>{
+      if(busy)return;
+      busy=true;
+      try{
+        const response=await fetch('https://jonycliprd-backend-production.up.railway.app/api/cutpro/monitors/'+encodeURIComponent(monitor)+'/broadcasts/'+encodeURIComponent(broadcast)+'/clips',{headers:{Authorization:'Bearer '+token},signal:controller.signal,cache:'no-store'});
+        if(!response.ok)throw new Error('Cut.Pro HTTP '+response.status);
+        const data=await response.json();
+        if(!Array.isArray(data.clips))throw new Error('Respuesta de clips inválida');
+        if(!controller.signal.aborted){setClips(data.clips);setStatus('Actualizado: '+new Date().toLocaleTimeString()+' · '+data.clips.length+' clips recibidos');}
+      }catch(e){if(!controller.signal.aborted)setStatus(e instanceof Error?e.message:'Error de conexión');}
+      finally{busy=false;}
+    };
+    void load();
+    const timer=setInterval(load,60000);
+    return ()=>{controller.abort();clearInterval(timer);};
+  },[active,token,monitor,broadcast]);
+  const safeUrl=(v:unknown)=>typeof v==='string'&&v.startsWith('https://')?v:undefined;
+  const sorted=[...clips].sort((a,b)=>sort==='rating'?Number(b.rating||0)-Number(a.rating||0):Date.parse(b.started_at||'')-Date.parse(a.started_at||''));
+  return <section className="mb-6 rounded-2xl border border-purple-500/40 bg-[#171120] p-4 text-white space-y-3">
+    <h2 className="text-lg font-black">Clips en vivo · Cut.Pro</h2>
+    <p className="text-xs text-slate-300">Vista privada de administrador. Consulta clips existentes cada minuto; no inicia monitores ni renderizados de pago.</p>
+    <input type="password" autoComplete="off" placeholder="Token de administrador de JONY CLIP RD" value={token} disabled={active} onChange={e=>setToken(e.target.value)} className="w-full rounded-lg bg-white/10 p-3 text-sm"/>
+    <input placeholder="ID del monitor" value={monitor} disabled={active} onChange={e=>setMonitor(e.target.value)} className="w-full rounded-lg bg-white/10 p-3 text-sm"/>
+    <input placeholder="ID del directo de YouTube" value={broadcast} disabled={active} onChange={e=>setBroadcast(e.target.value)} className="w-full rounded-lg bg-white/10 p-3 text-sm"/>
+    <button type="button" disabled={!active&&(!token.trim()||!monitor.trim()||!broadcast.trim())} onClick={()=>{if(active){setActive(false);setToken('');setClips([]);setStatus('Consulta detenida');}else{setStatus('Consultando...');setActive(true);}}} className="rounded-lg bg-purple-600 px-4 py-2 font-bold disabled:opacity-50">{active?'Detener consulta':'Consultar clips'}</button>
+    <select value={sort} onChange={e=>setSort(e.target.value)} className="ml-2 rounded bg-[#30213e] p-2 text-sm"><option value="recent">Más recientes</option><option value="rating">Mejor puntuación</option></select>
+    <p role="status" className="text-xs">{status}</p>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{sorted.map(c=><article key={String(c.id)} className="rounded-xl bg-white/5 p-2 space-y-2">
+      <video controls playsInline preload="none" poster={safeUrl(c.thumbnail_url)} src={safeUrl(c.play_url)} className="w-full aspect-[9/16] object-contain bg-black rounded-lg"/>
+      <p className="font-bold text-sm">{String(c.title||'Clip')}</p><p className="text-xs text-slate-300">{String(c.duration??'—')} s · Puntuación Cut.Pro: {String(c.rating??'—')}</p>
+      {safeUrl(c.play_url)&&<a href={safeUrl(c.play_url)} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-300">Abrir reproducción</a>}
+    </article>)}</div>
+    <p className="text-xs text-slate-400">La descarga MP4 y el reencuadre local requieren una integración adicional. No se guardan credenciales en el navegador.</p>
+  </section>;
+}
+
+function App() {
   const [activeTab, setActiveTab] = useState<'create' | 'studio' | 'folders' | 'plans' | 'networks' | 'dramas'>('create');
   const [inputMode, setInputMode] = useState<'link' | 'upload'>('link');
   const [videoUrl, setVideoUrl] = useState('');
@@ -1066,6 +1114,7 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
               )}
             </div>
 
+            {inputMode==='link' && <CutProLivePanel />}
             {inputMode==='link' && liveAutoEnabled && (
               <section aria-label="Generador de directos" className="mb-6 min-w-0 rounded-2xl bg-[#fafafa] p-3 sm:p-5 text-[#171120] space-y-4">
                 <h2 className="text-lg font-black">Directo automático</h2>
