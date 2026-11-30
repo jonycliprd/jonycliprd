@@ -598,11 +598,29 @@ export function App() {
         if(inputMode==='upload'&&selectedFile)formData.append('video',selectedFile,selectedFile.name);
         else formData.append('url',videoUrl.trim());
       }
-      const enqueueRes=await fetch(baseApi+(localUpload?'/api/local-highlights/upload':'/api/process'),{
-        method:'POST',body:formData,...(localUpload?{headers:{'X-Jony-Authorized-Media':'yes'}}:{})
+      const enqueueUrl=baseApi+(localUpload?'/api/local-highlights/upload':'/api/process');
+      const {enqueueRes, enqueueData}=await new Promise<{enqueueRes:{ok:boolean},enqueueData:any}>((resolve,reject)=>{
+        const xhr=new XMLHttpRequest();
+        xhr.open('POST',enqueueUrl);
+        xhr.timeout=20*60*1000;
+        if(localUpload)xhr.setRequestHeader('X-Jony-Authorized-Media','yes');
+        xhr.upload.onprogress=(event)=>{
+          if(event.lengthComputable){
+            const pct=Math.round(event.loaded/event.total*100);
+            setProcessPercent(Math.max(5,Math.round(pct*0.2)));
+            setProcessStageText('Subiendo video: '+pct+'%');
+          }
+        };
+        xhr.upload.onload=()=>setProcessStageText('Video enviado. Esperando confirmación del servidor...');
+        xhr.onerror=()=>reject(new Error('Se interrumpió la conexión durante el envío. Comprueba Internet y vuelve a intentar con el archivo seleccionado.'));
+        xhr.ontimeout=()=>reject(new Error('Se agotó el tiempo de espera del envío. Comprueba el estado antes de repetir.'));
+        xhr.onabort=()=>reject(new Error('Envío cancelado.'));
+        xhr.onload=()=>{
+          try{resolve({enqueueRes:{ok:xhr.status>=200&&xhr.status<300},enqueueData:JSON.parse(xhr.responseText)});}
+          catch{reject(new Error('Respuesta inválida del servidor (HTTP '+xhr.status+').'));}
+        };
+        xhr.send(formData);
       });
-
-      const enqueueData = await enqueueRes.json();
       if (!enqueueRes.ok || (!enqueueData.ok && !enqueueData.success)) {
         throw new Error(enqueueData.details || enqueueData.error || 'No se pudo iniciar el trabajo en Railway.');
       }
