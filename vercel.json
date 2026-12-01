@@ -15,6 +15,10 @@
     {
       "source": "/api/live-auto/:path*",
       "destination": "https://jonycliprd-backend-production.up.railway.app/api/live-auto/:path*"
+    },
+    {
+      "source": "/api/instagram/:path*",
+      "destination": "https://jonycliprd-backend-production.up.railway.app/api/instagram/:path*"
     }
   ]
 }
