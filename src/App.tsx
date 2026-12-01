@@ -1,3 +1,4 @@
+import InstagramOwnerPublish from './InstagramOwnerPublish';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Zap,
@@ -1604,6 +1605,7 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
                           <Download className="w-3.5 h-3.5" /> MP4
                         </button>
                       </div>
+                      <InstagramOwnerPublish url={clip.downloadUrl} title={clip.title} />
                     </div>
                   </div>
                 ))}
