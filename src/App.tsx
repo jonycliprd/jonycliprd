@@ -232,10 +232,10 @@ function CutProOwnerLive({url,isOwner}:{url:string;isOwner:boolean}) {
         let count=0;
         for(const c of candidates){
           if(cancelled||!active.current)break;
-          if(!await convert(c.id)){stopAuto();break;}
+          if(!await convert(c.id)){if(cancelled||!active.current)break;setError('Un clip no pudo procesarse. Se volverá a intentar en el próximo ciclo.');continue;}
           if(!cancelled){count++;setBatchCount(count);}
         }
-      }catch(e){if(!cancelled){setError(e instanceof Error?e.message:'Error automático');stopAuto();}}
+      }catch(e){if(!cancelled){setError('Consulta temporalmente fallida. Se reintentará en el próximo ciclo.');}}
       finally{inBatch=false;}
     };
     void tick();const timer=window.setInterval(()=>void tick(),1000);
