@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/cutpro-owner/:path*",
+      "destination": "https://jonycliprd-backend-production.up.railway.app/api/cutpro-owner/:path*"
+    },
+    {
       "source": "/api/auth/youtube/:path*",
       "destination": "https://jonycliprd-backend-production.up.railway.app/api/auth/youtube/:path*"
     },
