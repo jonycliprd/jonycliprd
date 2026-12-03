@@ -178,15 +178,16 @@ const formatMMSS = (sec: number) => {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 };
 
-function CutProOwnerLive({url}:{url:string}) {
+function CutProOwnerLive({url,isOwner}:{url:string;isOwner:boolean}) {
   const [enabled,setEnabled]=useState(false);
+  const [connectionStatus,setConnectionStatus]=useState('Comprobando sesión segura…');
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [source,setSource]=useState<{monitor:string;broadcast:string}|null>(null);
   const [clips,setClips]=useState<{id:string;title:string;thumbnail_url?:string;rating?:number}[]>([]);
   const [outputs,setOutputs]=useState<Record<string,string>>({});
   const [working,setWorking]=useState('');
-  useEffect(()=>{let alive=true;const check=()=>fetch('/api/cutpro-owner/status',{credentials:'include',cache:'no-store'}).then(r=>{if(alive)setEnabled(r.ok);}).catch(()=>{});void check();const timer=window.setInterval(check,15000);return()=>{alive=false;window.clearInterval(timer);};},[]);
+  useEffect(()=>{let alive=true;const check=()=>fetch('/api/cutpro-owner/status',{credentials:'include',cache:'no-store'}).then(r=>{if(alive){setEnabled(r.ok);setConnectionStatus(r.ok?'Conectado':r.status===403?'Inicia sesión con el canal autorizado del propietario.':'Cut.Pro no disponible (HTTP '+r.status+').');}}).catch(()=>{if(alive)setConnectionStatus('No se pudo consultar Cut.Pro.');});void check();const timer=window.setInterval(check,15000);return()=>{alive=false;window.clearInterval(timer);};},[]);
   useEffect(()=>{return()=>{Object.values(outputs).forEach(u=>URL.revokeObjectURL(u));};},[]);
   const request=async(path:string,body?:unknown)=>{
     const r=await fetch('/api/cutpro-owner'+path,{credentials:'include',cache:'no-store',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
@@ -206,7 +207,7 @@ function CutProOwnerLive({url}:{url:string}) {
     const blob=await r.blob();if(!blob.type.includes('video/mp4')||!blob.size)throw new Error('MP4 no válido');
     const objectUrl=URL.createObjectURL(blob);setOutputs(prev=>({...prev,[id]:objectUrl}));
   }catch(e){setError(e instanceof Error?e.message:'Error de conversión');}finally{setWorking('');}};
-  if(!enabled)return null;
+  if(!enabled)return isOwner?<div className="rounded-xl border border-fuchsia-300 p-3 space-y-2"><h3 className="font-bold">Motor Cut.Pro · Dueño VIP</h3><p role="status" className="text-sm">{connectionStatus}</p><a className="underline text-sm" href="/api/auth/youtube/start">Conectar sesión segura de YouTube</a></div>:null;
   return <div className="rounded-xl border border-fuchsia-300 p-3 space-y-3"><h3 className="font-bold">Motor Cut.Pro · Dueño VIP</h3><button type="button" disabled={!url.trim()||busy||!!working} onClick={load} className="rounded-xl bg-fuchsia-700 text-white px-4 py-3 font-bold disabled:opacity-50">{busy?'Consultando...':'Buscar clips del directo'}</button><p className="text-xs">Consulta clips existentes sin activar un monitor de pago.</p>{error&&<p role="alert" className="text-red-700 text-sm">{error}</p>}<div className="grid grid-cols-2 lg:grid-cols-4 gap-2">{clips.map(c=><article key={c.id} className="min-w-0 rounded-lg bg-[#20152d] text-white p-2 space-y-2">{outputs[c.id]?<video controls playsInline src={outputs[c.id]} className="w-full aspect-[9/16] object-contain"/>:c.thumbnail_url?<img src={c.thumbnail_url} className="w-full aspect-video object-cover rounded" alt=""/>:null}<p className="text-xs break-words">{c.title}</p><button type="button" disabled={!!working||!!outputs[c.id]} onClick={()=>convert(c.id)} className="text-xs bg-fuchsia-700 rounded p-2 disabled:opacity-50">{working===c.id?'Procesando...':'Vertical con subtítulos'}</button>{outputs[c.id]&&<a className="block text-xs underline" href={outputs[c.id]} download="clip-vertical.mp4">Descargar MP4</a>}</article>)}</div></div>;
 }
 
@@ -1119,7 +1120,7 @@ const baseApi = 'https://jonycliprd-backend-production.up.railway.app';
                   <p className="text-sm text-[#d0c9d8] break-words">{livePreview?.channel||'Nombre del canal de YouTube'}</p>
                 </article>
                 {livePreviewError&&<p role="status" className="text-xs text-amber-800">{livePreviewError} Puedes intentar la captura si tienes permiso.</p>}
-                <CutProOwnerLive key={liveSourceUrl} url={liveSourceUrl}/>
+                <CutProOwnerLive key={liveSourceUrl} url={liveSourceUrl} isOwner={isOwner}/>
                 {!liveSessionId && <>
                   <button type="button" onClick={startLiveAuto} disabled={!liveSourceUrl.trim()||!liveGuestAccess||liveBusy}
                     className="w-full min-w-0 flex items-center justify-center gap-2 rounded-xl bg-[#a21caf] hover:bg-[#86198f] disabled:opacity-60 py-4 px-2 text-white text-sm sm:text-base font-black uppercase">
